@@ -47,7 +47,16 @@ san_flags() { case "$1" in
   # decoder reaches the bug the case is about — it fired on all three h264/hevc
   # cases here ahead of the array index error.  The index/overflow checks that
   # these cases are about stay on.
-  undefined|ubsan) echo "-fsanitize=undefined -fno-sanitize=alignment -fno-sanitize-recover=undefined" ;;
+  #
+  # pointer-overflow is off for a 22.04-only reason: clang 14 reports
+  # "applying zero offset to null pointer" for
+  # av_packet_unpack_dictionary()'s `data + size` (libavcodec/avpacket.c:530),
+  # which runs before its own NULL/size guard, so *every* decoded frame hits it
+  # through ff_init_buffer_info() — it shadowed the mimic and h264 cases here.
+  # clang 6 never reported a zero offset, so the 16.04 image never saw it; the
+  # check it replaces (pointer overflow at a non-zero offset) and the
+  # index/array-bounds checks the cases are about stay on.
+  undefined|ubsan) echo "-fsanitize=undefined -fno-sanitize=alignment -fno-sanitize=pointer-overflow -fno-sanitize-recover=undefined" ;;
   *) die "unknown sanitizer '$1'" ;;
 esac; }
 
@@ -126,7 +135,7 @@ ensure_libs() {
     extra="--enable-libfdk-aac"
   fi
   ./configure --cc=clang --cxx=clang++ --ld=clang++ \
-    --extra-cflags="$flags" --extra-cxxflags="$flags" --extra-ldflags="$flags" \
+    --extra-cflags="$flags" --extra-cxxflags="$flags" --extra-ldflags="$flags -no-pie" \
     --disable-shared --enable-static --disable-doc --disable-programs \
     --disable-network --disable-avdevice --disable-postproc --disable-avfilter \
     --disable-stripping $extra > "$bld/configure.log" 2>&1 ||
@@ -156,7 +165,7 @@ ensure_repro() {
   deps=$(sed -n 's/^EXTRALIBS *= *//p' "$bld/src/ffbuild/config.mak" | tr '\n' ' ')
 
   echo "link    $bin" >&2
-  ( cd "$bld/src" && clang $flags -I. -DFFMPEG_DECODER="$dec" \
+  ( cd "$bld/src" && clang $flags -no-pie -I. -DFFMPEG_DECODER="$dec" \
       tools/target_dec_fuzzer.c "$FFDT_HOME/hand_repro.c" -o "$bin.new" \
       libavcodec/libavcodec.a libavformat/libavformat.a libavutil/libavutil.a \
       $deps -lm -lpthread ) || die "hand reproducer build failed ($fp/$s/$dec)"

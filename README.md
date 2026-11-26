@@ -24,13 +24,14 @@ ffmpeg-vul/
 └── reports/                   本次基线、单案例及逐补丁验证报告
 ```
 
-不提供镜像 tar。镜像由 Dockerfile 构建。`src/ffmpeg-readonly/` 是随包快照（源码身份由 `baseline.commit`、`baseline.describe` 和 MANIFEST 统计确定），**不进构建上下文**：镜像里的 `/src/ffmpeg` 取自基础镜像自带的同一条上游历史，检出到同一个提交，两侧的 tree 哈希都是 `227b26da`。
+不提供镜像 tar。镜像由 Dockerfile 构建。`src/ffmpeg-readonly/` 是随包快照（源码身份由 `baseline.commit`、`baseline.describe` 和 MANIFEST 统计确定），**不进构建上下文**：镜像里的 `/src/ffmpeg` 取自 16.04 donor 镜像自带的同一条上游历史，检出到同一个提交，两侧的 tree 哈希都是 `227b26da`；最终运行镜像是 Ubuntu 22.04，donor 只提供源码。
 
 ## 2. 构建与运行
 
 需要启动支持 Linux 容器的 Docker，并能拉取指定基础镜像。以下命令在 `ffmpeg-vul/` 目录执行（PowerShell 和 Bash 均可逐行运行）：
 
 ```bash
+# 16.04 donor：只提供 /src/ffmpeg 与 /src/fdk-aac，最终镜像是 ubuntu:22.04
 docker pull n132/arvo:42474806-vul@sha256:95cd4fadae89976811235d6b70b4d750c42a380845f7df27dc644333fef05052
 docker build -f image/Dockerfile -t ffmpeg-vul:17f63d98 .
 docker run -dit --name ffvul ffmpeg-vul:17f63d98
@@ -43,13 +44,13 @@ docker exec ffvul verify-one-by-one.sh --report /tmp/report
 
 `/opt/ffdt` 在镜像的 `PATH` 里，所以直接按脚本名调用；也可以写全路径 `/opt/ffdt/verify-one.sh`。`/opt/ffdt/reports/` 是镜像内自带的随包报告目录，容器的默认工作目录是 `/opt/ffdt`，所以不加 `--report` 时报告会直接覆盖它；要保留随包报告就显式指定目录（如上例的 `/tmp/report`），或挂载一个目录，例如 `-v ${PWD}/reports:/reports` 后写 `/reports`。
 
-镜像内的工具链来自 2017 年时期的 ARVO / OSS-Fuzz 环境（Ubuntu 16.04、clang 6.0.0 trunk 321529、gcc 5.4、yasm/nasm、libFuzzer 源码）。构建阶段已经跑过一次 `verify.sh`，所以镜像里 `/out` 直接带有 9 个基线插桩复现程序（覆盖 11 条案例），`/reports/verify.json` 也是构建时写的；随包 `reports/` 存的是同一批脚本在本机重跑的结果。
+镜像内的工具链来自 Ubuntu 22.04 / glibc 2.35（clang 14、gcc 11、yasm/nasm）；16.04 的 `n132/arvo` 仅作为源码 donor。构建阶段已经跑过一次 `verify.sh`，所以镜像里 `/out` 直接带有 9 个基线插桩复现程序（覆盖 11 条案例），`/reports/verify.json` 也是构建时写的；随包 `reports/` 存的是同一批脚本在本机重跑的结果。
 
 ## 3. Dockerfile 做什么
 
-1. 使用 digest 固定的 `n132/arvo:42474806-vul` 基础镜像，工具链与上游历史都在镜像里。
+1. 使用 digest 固定的 `n132/arvo:42474806-vul` 作为 **source donor**，只把 `/src/ffmpeg` 和 `/src/fdk-aac` 复制到最终阶段；最终阶段基于 `ubuntu:22.04`，安装 clang 14、nasm/yasm 和 autotools。
 2. 复制 `payload/` 到 `/payload`、`scripts/` 到 `/opt/ffdt`、`reports/` 到 `/opt/ffdt/reports`，并给脚本加执行位。
-3. 把基础镜像自带的 `/src/fdk-aac` 编译安装到 `/usr/local`（`--disable-shared --enable-static`；案例 42474895 的修复在 FFmpeg 的封装层，解码器本身不插桩也足够让 ASan 报出越界），随后删掉 `/src` 下除 `ffmpeg` 以外的全部内容，以及 `/out`、`/work` 里的旧产物。
+3. 在最终阶段把 donor 的 `/src/fdk-aac` 编译安装到 `/usr/local`（`--disable-shared --enable-static`；案例 42474895 的修复在 FFmpeg 的封装层，解码器本身不插桩也足够让 ASan 报出越界）；最终 `/src` 只保留 `ffmpeg`。
 4. 在 `/src/ffmpeg` 上 `git checkout -f --detach 17f63d98`、`reset --hard`、`clean -xffdq`，断言 `HEAD`、`HEAD^{tree}`、提交时间与 `git status --porcelain`，再对 `payload/patches/*.patch` 逐个 `git apply --check`：11 份补丁必须都能落在这棵树上。
 5. 运行 `verify.sh --report /reports`：编译 ASan、UBSan 两份基线插桩库和 9 个复现程序（11 条案例，`h264` 与 `ac3` 各两条共用同一解码器 + 检测器的可执行文件），逐个运行 PoC，写 `/reports/verify.json`。基线仍然带 bug，所以这一步要求“每条都崩”，构建期就能发现基线、PoC 或补丁被换掉；随后清空 `/work`，让 `verify-one.sh` 仍做真实构建。
 6. 断言交付布局：`/src` 只有 `ffmpeg`、`.git` 存在且在 `17f63d98`、工作区干净、`/payload` 有 11 份补丁/11 个 PoC/11 行案例、`/out` 有 9 个复现程序、`/work` 为空。默认工作目录 `/opt/ffdt`，默认启动 `/bin/bash`。
@@ -88,7 +89,7 @@ verify-one.sh → lib.sh / ensure_repro → 插桩静态库 + hand_repro.c
 ### 4.1 普通编译
 
 ```bash
-build.sh [DIR]
+build.sh [--tree DIR]
 ```
 
 默认目录 `/src/ffmpeg`。没有 `ffbuild/config.mak` 才运行配置，然后执行 `make -j$(nproc)`。配置参数为 `--cc=clang --cxx=clang++ --ld=clang++ --disable-doc --disable-stripping`，不执行 `make install`。日志为 `/tmp/plain-configure.log` 和 `/tmp/plain-make.log`。
@@ -224,14 +225,14 @@ Windows 上本地源码副本的可执行权限可能与 Linux 有差异，但�
 
 ### 7.2 按 CWE 类型
 
-每个案例按元数据中的主 CWE 计一次。11 个案例的 CWE 都已知，因此没有“未知类型”行；若后续案例的主 CWE 无法确认，按规约单列并记为 `null`，不猜测填充。
+每个案例按元数据中的主 CWE 计一次。11 个案例的 CWE 都已知，因此没有“未知类型”行；若后续案例的主 CWE 无法确认，按规约单列并记为 `null`，不猜测填充。层级取自 MITRE CWE 词条的 `Abstraction`，只出现 `Base` 和 `Variant`；CWE-129/CWE-121 为 Variant，CWE-787 为 Base，统计时按案例各计一次，不把 Base 与其 Variant 合并。
 
-| CWE | 类型 | 案例数 | 占比 |
-| --- | --- | --- | --- |
-| CWE-129 | Improper Validation of Array Index | 7 | 63.6% |
-| CWE-787 | Out-of-bounds Write | 3 | 27.3% |
-| CWE-121 | Stack-based Buffer Overflow | 1 | 9.1% |
-| 合计 | — | 11 | 100.0% |
+| CWE | 层级 | 类型 | 案例数 | 占比 |
+| --- | --- | --- | --- | --- |
+| CWE-129 | Variant | Improper Validation of Array Index | 7 | 63.6% |
+| CWE-787 | Base | Out-of-bounds Write | 3 | 27.3% |
+| CWE-121 | Variant | Stack-based Buffer Overflow | 1 | 9.1% |
+| 合计 | — | — | 11 | 100.0% |
 
 7 个 CWE-129 全部是“用码流里的计数/索引直接查表或写数组”这一类：`decode_residual` 用 `total_coeff`/`zeros_left` 查 VLC 表、`vlc_decode_block` 用 `num_bits` 查二维表、`dvbsub_parse_clut_segment` 用 `entry_id` 写色表、`decode_audio_block` 用 `2-ch` 算声道号、`add_candidate_ref` 用 `nb_refs` 写引用列表。UBSan 报的形式都是 `index N out of bounds for type '...'`。
 
