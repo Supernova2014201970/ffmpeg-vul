@@ -25,10 +25,9 @@
             "line": 1330,
             "function": "vp8_lossy_decode_frame",
             "cwe": {
-              "base": "CWE-787",
-              "base_name": "Out-of-bounds Write",
-              "variant": "CWE-122",
-              "variant_name": "Heap-based Buffer Overflow"
+              "id": "CWE-122",
+              "name": "Heap-based Buffer Overflow",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1029",
@@ -42,10 +41,9 @@
           "line": 1677,
           "function": "intra_predict",
           "cwe": {
-            "base": "CWE-787",
-            "base_name": "Out-of-bounds Write",
-            "variant": "CWE-122",
-            "variant_name": "Heap-based Buffer Overflow"
+            "id": "CWE-122",
+            "name": "Heap-based Buffer Overflow",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1029",
@@ -116,10 +114,9 @@
             "line": 328,
             "function": "fdk_aac_decode_frame",
             "cwe": {
-              "base": "CWE-805",
-              "base_name": "Buffer Access with Incorrect Length Value",
-              "variant": null,
-              "variant_name": null
+              "id": "CWE-805",
+              "name": "Buffer Access with Incorrect Length Value",
+              "type": "base"
             },
             "cwd": {
               "id": "CWD-1016",
@@ -133,10 +130,9 @@
           "line": 328,
           "function": "fdk_aac_decode_frame",
           "cwe": {
-            "base": "CWE-787",
-            "base_name": "Out-of-bounds Write",
-            "variant": "CWE-122",
-            "variant_name": "Heap-based Buffer Overflow"
+            "id": "CWE-122",
+            "name": "Heap-based Buffer Overflow",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1016",
@@ -203,10 +199,9 @@
             "line": 236,
             "function": "color_string_to_rgba",
             "cwe": {
-              "base": "CWE-787",
-              "base_name": "Out-of-bounds Write",
-              "variant": "CWE-121",
-              "variant_name": "Stack-based Buffer Overflow"
+              "id": "CWE-121",
+              "name": "Stack-based Buffer Overflow",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1028",
@@ -219,10 +214,9 @@
             "line": 338,
             "function": "xpm_decode_frame",
             "cwe": {
-              "base": "CWE-131",
-              "base_name": "Incorrect Calculation of Buffer Size",
-              "variant": null,
-              "variant_name": null
+              "id": "CWE-131",
+              "name": "Incorrect Calculation of Buffer Size",
+              "type": "base"
             },
             "cwd": {
               "id": "CWD-1003",
@@ -236,10 +230,9 @@
           "line": 266,
           "function": "color_string_to_rgba",
           "cwe": {
-            "base": "CWE-787",
-            "base_name": "Out-of-bounds Write",
-            "variant": "CWE-121",
-            "variant_name": "Stack-based Buffer Overflow"
+            "id": "CWE-121",
+            "name": "Stack-based Buffer Overflow",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1028",
@@ -302,10 +295,9 @@
             "line": 263,
             "function": "vlc_decode_block",
             "cwe": {
-              "base": "CWE-1285",
-              "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-              "variant": "CWE-129",
-              "variant_name": "Improper Validation of Array Index"
+              "id": "CWE-129",
+              "name": "Improper Validation of Array Index",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1028",
@@ -319,10 +311,9 @@
           "line": 263,
           "function": "vlc_decode_block",
           "cwe": {
-            "base": "CWE-1285",
-            "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-            "variant": "CWE-129",
-            "variant_name": "Improper Validation of Array Index"
+            "id": "CWE-129",
+            "name": "Improper Validation of Array Index",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1028",
@@ -385,10 +376,9 @@
             "line": 1106,
             "function": "dvbsub_parse_clut_segment",
             "cwe": {
-              "base": "CWE-1285",
-              "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-              "variant": "CWE-129",
-              "variant_name": "Improper Validation of Array Index"
+              "id": "CWE-129",
+              "name": "Improper Validation of Array Index",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1028",
@@ -402,10 +392,9 @@
           "line": 1107,
           "function": "dvbsub_parse_clut_segment",
           "cwe": {
-            "base": "CWE-1285",
-            "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-            "variant": "CWE-129",
-            "variant_name": "Improper Validation of Array Index"
+            "id": "CWE-129",
+            "name": "Improper Validation of Array Index",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1028",
@@ -448,10 +437,9 @@
             "line": 334,
             "function": "decompress_i",
             "cwe": {
-              "base": "CWE-787",
-              "base_name": "Out-of-bounds Write",
-              "variant": "CWE-122",
-              "variant_name": "Heap-based Buffer Overflow"
+              "id": "CWE-122",
+              "name": "Heap-based Buffer Overflow",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1028",
@@ -465,10 +453,9 @@
           "line": 334,
           "function": "decompress_i",
           "cwe": {
-            "base": "CWE-787",
-            "base_name": "Out-of-bounds Write",
-            "variant": "CWE-122",
-            "variant_name": "Heap-based Buffer Overflow"
+            "id": "CWE-122",
+            "name": "Heap-based Buffer Overflow",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1028",
@@ -539,10 +526,9 @@
             "line": 573,
             "function": "decode_residual",
             "cwe": {
-              "base": "CWE-1285",
-              "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-              "variant": "CWE-129",
-              "variant_name": "Improper Validation of Array Index"
+              "id": "CWE-129",
+              "name": "Improper Validation of Array Index",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1028",
@@ -556,10 +542,9 @@
           "line": 579,
           "function": "decode_residual",
           "cwe": {
-            "base": "CWE-1285",
-            "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-            "variant": "CWE-129",
-            "variant_name": "Improper Validation of Array Index"
+            "id": "CWE-129",
+            "name": "Improper Validation of Array Index",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1028",
@@ -630,10 +615,9 @@
             "line": 768,
             "function": "decode_band_structure",
             "cwe": {
-              "base": "CWE-908",
-              "base_name": "Use of Uninitialized Resource",
-              "variant": "CWE-457",
-              "variant_name": "Use of Uninitialized Variable"
+              "id": "CWE-457",
+              "name": "Use of Uninitialized Variable",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1140",
@@ -647,10 +631,9 @@
           "line": 114,
           "function": "ff_eac3_apply_spectral_extension",
           "cwe": {
-            "base": "CWE-1285",
-            "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-            "variant": "CWE-129",
-            "variant_name": "Improper Validation of Array Index"
+            "id": "CWE-129",
+            "name": "Improper Validation of Array Index",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1028",
@@ -713,10 +696,9 @@
             "line": 1389,
             "function": "decode_audio_block",
             "cwe": {
-              "base": "CWE-1285",
-              "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-              "variant": "CWE-129",
-              "variant_name": "Improper Validation of Array Index"
+              "id": "CWE-129",
+              "name": "Improper Validation of Array Index",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1028",
@@ -730,10 +712,9 @@
           "line": 1394,
           "function": "decode_audio_block",
           "cwe": {
-            "base": "CWE-1285",
-            "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-            "variant": "CWE-129",
-            "variant_name": "Improper Validation of Array Index"
+            "id": "CWE-129",
+            "name": "Improper Validation of Array Index",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1028",
@@ -792,10 +773,9 @@
             "line": 573,
             "function": "decode_residual",
             "cwe": {
-              "base": "CWE-1285",
-              "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-              "variant": "CWE-129",
-              "variant_name": "Improper Validation of Array Index"
+              "id": "CWE-129",
+              "name": "Improper Validation of Array Index",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1028",
@@ -808,10 +788,9 @@
             "line": 589,
             "function": "decode_residual",
             "cwe": {
-              "base": "CWE-1285",
-              "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-              "variant": "CWE-129",
-              "variant_name": "Improper Validation of Array Index"
+              "id": "CWE-129",
+              "name": "Improper Validation of Array Index",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1028",
@@ -824,10 +803,9 @@
             "line": 604,
             "function": "decode_residual",
             "cwe": {
-              "base": "CWE-1285",
-              "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-              "variant": "CWE-129",
-              "variant_name": "Improper Validation of Array Index"
+              "id": "CWE-129",
+              "name": "Improper Validation of Array Index",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1028",
@@ -841,10 +819,9 @@
           "line": 579,
           "function": "decode_residual",
           "cwe": {
-            "base": "CWE-1285",
-            "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-            "variant": "CWE-129",
-            "variant_name": "Improper Validation of Array Index"
+            "id": "CWE-129",
+            "name": "Improper Validation of Array Index",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1028",
@@ -915,10 +892,9 @@
             "line": 442,
             "function": "add_candidate_ref",
             "cwe": {
-              "base": "CWE-1285",
-              "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-              "variant": "CWE-129",
-              "variant_name": "Improper Validation of Array Index"
+              "id": "CWE-129",
+              "name": "Improper Validation of Array Index",
+              "type": "variant"
             },
             "cwd": {
               "id": "CWD-1028",
@@ -932,10 +908,9 @@
           "line": 451,
           "function": "add_candidate_ref",
           "cwe": {
-            "base": "CWE-1285",
-            "base_name": "Improper Validation of Specified Index, Position, or Offset in Input",
-            "variant": "CWE-129",
-            "variant_name": "Improper Validation of Array Index"
+            "id": "CWE-129",
+            "name": "Improper Validation of Array Index",
+            "type": "variant"
           },
           "cwd": {
             "id": "CWD-1028",
