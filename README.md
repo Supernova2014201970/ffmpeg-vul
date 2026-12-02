@@ -2,7 +2,7 @@
 
 本项目提供一套 FFmpeg 漏洞基线、11 个 PoC 和 11 个独立修复补丁，用于源码构建、漏洞复现和单补丁验证。基线是上游真实提交 `17f63d98e679e88a64f96e4aefba57b12ca29a0c`（2017-05-09，`n3.4-dev-874-g17f63d9`）。镜像保留该检出的完整 `.git` 历史；修复版在验证时复制源码、应用指定补丁后生成，不常驻第二棵源码树。
 
-本文于 2026-11-17 按当前目录和脚本实现更新，报告数字来自本次在镜像内的实际运行。文件大小与 SHA256 见 [MANIFEST.md](MANIFEST.md)。可复用的仓库命名、目录、数据格式与验收要求见 [漏洞数据仓库规约](SPECIFICATION.md)。
+本文于 2026-11-17 按当前目录和脚本实现更新，2026-12-01 把漏洞元数据换成 `type` + `locations`（`sink`/`flaws`、`cwe` 双槽位、`cwd`）结构并补上 CWD 字典；报告数字来自在镜像内的实际运行。文件大小与 SHA256 见 [MANIFEST.md](MANIFEST.md)。可复用的仓库命名、目录、数据格式与验收要求见 [漏洞数据仓库规约](SPECIFICATION.md)。
 
 ## 1. 目录结构
 
@@ -11,7 +11,9 @@ ffmpeg-vul/
 ├── README.md
 ├── MANIFEST.md
 ├── SPECIFICATION.md           通用规约（与 imagemagick-vul 同源）
+├── CWD代码缺陷字典全景视图_2026_在研.xlsx  cwd 反查用的缺陷字典（只读 TreeData 表）
 ├── .dockerignore              构建上下文只放 payload/、scripts/、reports/
+├── .gitattributes             检出时保持 LF、PoC 不做文本转换
 ├── image/Dockerfile           镜像构建定义
 ├── src/ffmpeg-readonly/       基线源码副本：普通文件，不含 .git，只读使用
 ├── payload/
@@ -181,9 +183,15 @@ verify-one-by-one.sh [--report DIR] [--tree DIR]
 
 `cases.tsv` 的列为 `localId decoder sanitizer alert expect_frame poc patch fix_commit`，11 个案例对应 11 个唯一补丁（一对一）。补丁按 fix commit 命名，内容可能经过适配（例如 ARVO 对 `d9051f8f` 的选取与 `arvo.db` 的 `fix_commit` 不同、`0e87c07d` 叠加了它前一个修复，见下），因此上游 `git show` 不能代替随包补丁文件。`cases.tsv` 与 `hand_repro.c` 是本包针对 FFmpeg 的实现，不属于通用规约要求。
 
-`vulnerabilities.json` 包含 project、repo、baseline（`commit`/`describe`/`date`/`note`）、paths 和 vulnerabilities；各漏洞提供 id、type、location、code_snippet、description 和 patch 路径。`code_snippet.before` 取自 `src/ffmpeg-readonly` 中的基线文件、`code_snippet.after` 取自把该补丁应用到临时副本后的同一文件，生成时逐条校验（`make_vulns.py`，不随包）；`code_snippet` 只含 `before`/`after`/`fix_summary`，不带文件、函数和行号，片段位置就是 `patch` 里对应 hunk 的位置。`location.line` 是基线中的崩溃报告行号（sanitizer 栈顶）；修复点与报告位置不一定同处，例如 42474806 报在 `libavcodec/vp8.c` 的 `intra_predict`、片段取自 `libavcodec/webp.c` 的 `vp8_lossy_decode_frame`，这类差异写在 `description` 里。
+`vulnerabilities.json` 包含 project、repo、baseline（`commit`/`describe`/`date`/`note`）、paths 和 vulnerabilities；各漏洞提供 id、type、locations、code_snippet、description 和 patch 路径。`type` 只保留 `crash_type`（ARVO 报告标题，与 `cases.tsv` 的 `alert` 列逐字相同），CWE 与 CWD 都下沉到 `locations`。`locations` 只有两个键：`sink` 是崩溃现象（`file`/`line`/`function`/`cwe`/`cwd`/`stack`），`flaws` 是这份补丁实际改掉的缺陷点（`file`/`line`/`function`/`cwe`/`cwd`，不带 `stack`）。两者可以不同址、不同类：sink 取报告栈顶，flaws 取补丁改了哪里。
 
-`location.stack` 是报告里的调用链，从第一个业务帧开始（去掉 `LLVMFuzzerTestOneInput`、`subtitle_handler` 等 `tools/target_dec_fuzzer.c` 里的驱动帧），由内向外、最多 10 帧（本包 3–10 帧；每帧只记函数和文件，不记行号）。42474806 的栈从 `intra_predict` 一路走到 `vp8_lossy_decode_frame`（`libavcodec/webp.c`），「报在 vp8、修在 webp」在数据里直接可见。11 条案例唯一的共享位置 `libavcodec/h264_cavlc.c:579`（42475684/42477083）两条栈完全相同——都是同一条 `decode_residual` 调用链，到函数粒度就分不开——只能靠 `patch` 区分：42477083 的补丁把 42475684 那处修复并了进来（见下）。
+`code_snippet.before` 取自 `src/ffmpeg-readonly` 中的基线文件、`code_snippet.after` 取自把该补丁应用到临时副本后的同一文件，生成时逐条校验（`make_vulns.py`，不随包）；`code_snippet` 只含 `before`/`after`/`fix_summary`，不带文件、函数和行号，片段位置就是 `patch` 里对应 hunk 的位置。`locations.sink.line` 是基线中的崩溃报告行号（sanitizer 栈顶）；修复点与报告位置不一定同处，例如 42474806 报在 `libavcodec/vp8.c:1677` 的 `intra_predict`、补丁改的是 `libavcodec/webp.c:1330` 的 `vp8_lossy_decode_frame`（未重设 `pix_fmt`），这类差异现在直接体现为 `sink` 与 `flaws` 不同址，`description` 里也照旧写明。
+
+`locations.sink.stack` 是报告里的调用链，从第一个业务帧开始（去掉 `LLVMFuzzerTestOneInput`、`subtitle_handler` 等 `tools/target_dec_fuzzer.c` 里的驱动帧），由内向外、最多 10 帧（本包 3–10 帧；每帧只记函数和文件，不记行号），首帧恒等于 `sink` 的函数与文件。栈只挂在 `sink` 下，`flaws` 不带栈。42474806 的栈从 `intra_predict` 一路走到 `vp8_lossy_decode_frame`（`libavcodec/webp.c`），「报在 vp8、修在 webp」在数据里直接可见。11 条案例唯一的共享位置 `libavcodec/h264_cavlc.c:579`（42475684/42477083）两条栈完全相同——都是同一条 `decode_residual` 调用链，到函数粒度就分不开——只能靠 `patch` 区分：42477083 的补丁把 42475684 那处修复并了进来（见下）。
+
+`locations.flaws` 共 14 条（11 个案例），一条对应一个缺陷点，粒度按补丁 hunk 收敛：缺陷就在 sink 上时只有 1 条（42475183 `libavcodec/mimic.c:263`、42475294 `libavcodec/scpr.c:334`），同一处副本被改多处时每处 1 条（42477083 在 `decode_residual` 里改了三张 VLC 表 → 3 条；42475161 同时改 `color_string_to_rgba` 的字符表与 `xpm_decode_frame` 的行长度计算 → 2 条），只新增辅助函数、声明、ChangeLog、排版或纯类型强转的改动不单列。锚点规则是机械的：hunk 里有被 `-` 替换的基线行就取第一处被替换行（跳过空行与纯注释行），纯插入取插入位置后第一个基线行，函数名取该锚点所在的基线函数。因此 42475961 的 flaw 落在 `libavcodec/ac3dec.c:768` 的 `decode_band_structure`（补丁给 `AC3DecodeContext` 加了跨块状态），2 条 flaw 与 sink 不在同一文件；42475684/42477083 的 sink 都在 `:579`，flaw 分别锚在 `:573` 与 `:573`/`:589`/`:604` 三张表上。
+
+`cwe` 有两个槽位：`base`（顶层缺陷类别，必须是 MITRE 的 `Base` 级词条）、`variant`（更具体的 `Variant` 级词条，没有就写 `null`）。Base 级只填 `base`、`variant` 为 `null`；Variant 级时 `variant` 填本条，`base` 填 CWE 视图 1000 里的直接父（CWE-129→CWE-1285、CWE-121/122→CWE-787、CWE-457→CWE-908）。CWE 名称与 `Abstraction` 取自 MITRE 词条，`Class` 级（如 CWE-20、CWE-665）不能当 `base`。`cwd` 形如 `{"id": "CWD-1028", "name": "...", "source": "dictionary"}`：`source` 为 `dictionary` 表示按本包随附的 `CWD代码缺陷字典全景视图_2026_在研.xlsx`（`TreeData` 表第 4 列「关联业界缺陷」）反查到该 CWE，为 `inferred` 表示字典未收录该 CWE、按访问方式推断。反查先 `variant` 再 `base`；本包 14 条 flaw 中 10 条命中字典（`CWD-1028` 8 条、`CWD-1003`、`CWD-1140`），4 条为 `inferred`。字典对 CWE-787、CWE-121/122、CWE-805 等条目为空，因此同一条 flaw 的 `cwe` 与 `cwd.source` 是两件事，不能互相倒推。
 
 `patch-index.json` 记录每个补丁的上游标题、日期、改动文件和对应案例，并标出两份**未随包**的提交：
 
@@ -210,7 +218,7 @@ Windows 上本地源码副本的可执行权限可能与 Linux 有差异，但�
 
 ## 7. 漏洞分布
 
-统计依据为 `payload/vulnerabilities.json`、`payload/cases.tsv` 和 `payload/patch-index.json`，基线范围是 `17f63d98` 这一个节点，统计单位是案例 ID（`localId`），默认按案例去重：每个案例在每个维度只计入一个主分类。占比分母均为 11 个案例，四舍五入到一位小数；各维度独立统计，不能跨维度相加。
+统计依据为 `payload/vulnerabilities.json`、`payload/cases.tsv` 和 `payload/patch-index.json`，基线范围是 `17f63d98` 这一个节点，统计单位是案例 ID（`localId`），默认按案例去重：每个案例在每个维度只计入一个主分类。占比分母均为 11 个案例，四舍五入到一位小数；各维度独立统计，不能跨维度相加。CWE 的主分类取 `locations.sink`（崩溃现象），补丁改掉的缺陷点 `locations.flaws` 单独成表（14 条），两张表的数字不相加。
 
 ### 7.1 总体规模
 
@@ -219,22 +227,39 @@ Windows 上本地源码副本的可执行权限可能与 Linux 有差异，但�
 | 案例 | 11 |
 | PoC | 11 |
 | 唯一补丁 | 11 |
+| 缺陷点（`locations.flaws`） | 14（11 个案例，1–3 条/案例） |
 | 随包之外的候选案例 | 2（`1795dccd` 与崩溃无关、`4705edbb` 在基线上不复现） |
 
 案例数不等于独立漏洞根因数：本数据集是 1 案例 : 1 补丁，但同一个补丁在上游可能同时修掉多个用例；反过来，`libavcodec/h264_cavlc.c` 的两个案例虽然在同一函数、都报在 `decode_residual`，触发的却是两张不同的 VLC 表，各自对应一个上游修复，不能合并。
 
 ### 7.2 按 CWE 类型
 
-每个案例按元数据中的主 CWE 计一次。11 个案例的 CWE 都已知，因此没有“未知类型”行；若后续案例的主 CWE 无法确认，按规约单列并记为 `null`，不猜测填充。层级取自 MITRE CWE 词条的 `Abstraction`，只出现 `Base` 和 `Variant`；CWE-129/CWE-121 为 Variant，CWE-787 为 Base，统计时按案例各计一次，不把 Base 与其 Variant 合并。
+每个案例按 `locations.sink.cwe` 的主 CWE 计一次。11 个案例的 CWE 都已知，因此没有“未知类型”行；若后续案例的主 CWE 无法确认，按规约单列并记为 `null`，不猜测填充。层级取自 MITRE CWE 词条的 `Abstraction`，只出现 `Base` 和 `Variant`；CWE-129/CWE-121 为 Variant，CWE-787 为 Base，统计时按案例各计一次，不把 Base 与其 Variant 合并。
 
 | CWE | 层级 | 类型 | 案例数 | 占比 |
 | --- | --- | --- | --- | --- |
 | CWE-129 | Variant | Improper Validation of Array Index | 7 | 63.6% |
-| CWE-787 | Base | Out-of-bounds Write | 3 | 27.3% |
+| CWE-122 | Variant | Heap-based Buffer Overflow | 3 | 27.3% |
 | CWE-121 | Variant | Stack-based Buffer Overflow | 1 | 9.1% |
 | 合计 | — | — | 11 | 100.0% |
 
+Variant 行的 `base` 槽位分别是 CWE-1285（129）、CWE-787（122、121），只表达父子关系，不额外计案例。
+
 7 个 CWE-129 全部是“用码流里的计数/索引直接查表或写数组”这一类：`decode_residual` 用 `total_coeff`/`zeros_left` 查 VLC 表、`vlc_decode_block` 用 `num_bits` 查二维表、`dvbsub_parse_clut_segment` 用 `entry_id` 写色表、`decode_audio_block` 用 `2-ch` 算声道号、`add_candidate_ref` 用 `nb_refs` 写引用列表。UBSan 报的形式都是 `index N out of bounds for type '...'`。
+
+补丁实际改掉的缺陷点另计，仍不要把两表相加：
+
+| CWE | 层级 | 类型 | 缺陷点数 |
+| --- | --- | --- | --- |
+| CWE-129 | Variant | Improper Validation of Array Index | 8 |
+| CWE-122 | Variant | Heap-based Buffer Overflow | 2 |
+| CWE-121 | Variant | Stack-based Buffer Overflow | 1 |
+| CWE-805 | Base | Buffer Access with Incorrect Length Value | 1 |
+| CWE-131 | Base | Incorrect Calculation of Buffer Size | 1 |
+| CWE-457 | Variant | Use of Uninitialized Variable | 1 |
+| 合计 | — | — | 14 |
+
+有 3 个案例的 flaw 类别与 sink 不同，说明“报出来的”和“改掉的”是两件事：42474895 的 sink 是 `libavcodec/libfdk-aacdec.c:328` 的 `Heap-buffer-overflow WRITE`（CWE-122），补丁改的是同一行的输出长度传递（CWE-805）；42475161 的 sink 是 `libavcodec/xpmdec.c:266` 的 `Stack-buffer-overflow WRITE`（CWE-121），补丁还修了 `:338` 处 `xpm_decode_frame` 的行长度计算（CWE-131）；42475961 的 sink 是 `libavcodec/eac3dec.c:114` 的越界下标（CWE-129），补丁改的是 `libavcodec/ac3dec.c:768` 的跨块频带结构状态（CWE-457）。42475684/42477083 的 sink 位置完全相同，flaw 分别 1 条和 3 条，也是两表不能相加的直接原因。
 
 ### 7.3 按检测方式
 
@@ -251,14 +276,14 @@ Windows 上本地源码副本的可执行权限可能与 Linux 有差异，但�
 
 ### 7.4 按源码模块
 
-按 `location.file` 的首级目录统计（路径已经是相对源码根目录的形式，无需规范化 `./` 前缀或大小写）。这是 ARVO 记录的**报告位置**，不等于补丁修改文件或根因位置。
+按 `locations.sink.file` 的首级目录统计（路径已经是相对源码根目录的形式，无需规范化 `./` 前缀或大小写）。这是 ARVO 记录的**报告位置**，不等于补丁修改文件或根因位置。
 
-| 模块 | 案例数 | 占比 |
-| --- | --- | --- |
-| `libavcodec` | 11 | 100.0% |
-| 合计 | 11 | 100.0% |
+| 模块 | 案例数 | 占比 | 缺陷点（`locations.flaws`） |
+| --- | --- | --- | --- |
+| `libavcodec` | 11 | 100.0% | 14 |
+| 合计 | 11 | 100.0% | 14 |
 
-按文件细分：`libavcodec/h264_cavlc.c` 2 例；`vp8.c`、`libfdk-aacdec.c`、`xpmdec.c`、`mimic.c`、`dvbsubdec.c`、`scpr.c`、`eac3dec.c`、`ac3dec.c`、`hevc_refs.c` 各 1 例。其中两例的报告位置与修复位置不在同一个文件：42474806 报在 `libavcodec/vp8.c:1677`（`intra_predict`），补丁改的是 `libavcodec/webp.c`（`vp8_lossy_decode_frame`，未重设 `pix_fmt`）；42475961 报在 `libavcodec/eac3dec.c:114`（`ff_eac3_apply_spectral_extension`），补丁改的是 `libavcodec/ac3dec.c`（`decode_band_structure` 跨块保持频带结构）。
+按文件细分：`libavcodec/h264_cavlc.c` 2 例；`vp8.c`、`libfdk-aacdec.c`、`xpmdec.c`、`mimic.c`、`dvbsubdec.c`、`scpr.c`、`eac3dec.c`、`ac3dec.c`、`hevc_refs.c` 各 1 例。其中两例的报告位置与修复位置不在同一个文件：42474806 报在 `libavcodec/vp8.c:1677`（`intra_predict`），补丁改的是 `libavcodec/webp.c:1330`（`vp8_lossy_decode_frame`，未重设 `pix_fmt`）；42475961 报在 `libavcodec/eac3dec.c:114`（`ff_eac3_apply_spectral_extension`），补丁改的是 `libavcodec/ac3dec.c:768`（`decode_band_structure` 跨块保持频带结构）。14 条 flaw 分布在 9 个文件上，仍全部位于 `libavcodec`。
 
 ### 7.5 按输入类别
 
@@ -301,3 +326,18 @@ Windows 上本地源码副本的可执行权限可能与 Linux 有差异，但�
 - `0e87c07d`（h264_cavlc）是四张 total_zeros/run VLC 表“数组前移一项”写法的第二个修复；随包文件额外并入前一个修复 `54e1b62e`，否则该 PoC 仍会在 `total_zeros` 那处停下（见第 6 节）。
 
 ARVO 记录的 `fix_commit` 对 42475183 写的是 `1795dccd`（Android MediaCodec 封装），与崩溃点无关；随包补丁换成真正修复 `libavcodec/mimic.c` 的 `d9051f8f`，两者都记在 `patch-index.json`。
+
+### 7.7 按 CWD 分类
+
+`cwd` 按本包随附的 `CWD代码缺陷字典全景视图_2026_在研.xlsx` 的 `TreeData` 表反查（第 4 列「关联业界缺陷」里形如 `Base CWE-131 ...` 的文本），先查 `variant` 再查 `base`。命中记 `source: "dictionary"`，字典该列为空时按访问方式推断记 `"inferred"`，两种来源分列、不混算。
+
+| CWD | 名称 | sink 案例数 | 缺陷点数（flaws） | 来源 |
+| --- | --- | --- | --- | --- |
+| CWD-1028 | 数组索引越界 | 7 | 8 | dictionary（CWE-129） |
+| CWD-1028 | 数组索引越界 | 2 | 2 | inferred（CWE-121/122 字典为空） |
+| CWD-1029 | 指针偏移量超出范围 | 1 | 1 | inferred |
+| CWD-1016 | 内存操作函数的目的缓冲区访问长度设置不正确 | 1 | 1 | inferred |
+| CWD-1003 | 用于内存分配的缓冲区大小计算错误 | 0 | 1 | dictionary（CWE-131） |
+| CWD-1140 | 使用未初始化的资源 | 0 | 1 | dictionary（CWE-457） |
+
+合计 11 个案例（sink 来源 `dictionary` 7 / `inferred` 4）、14 条缺陷点（`dictionary` 10 / `inferred` 4）。同一个 `CWD-1028` 会同时出现在两种来源里：字典只把它挂在 `Variant CWE-129` 上，CWE-121/122 的条目为空，因此那 4 条只能推断。CWD 是缺陷字典的归类，与 CWE 层级、sanitizer 类型都是独立维度。

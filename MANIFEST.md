@@ -1,6 +1,6 @@
 # 交付件清单
 
-核对日期：2026-11-18。此清单依据当前磁盘内容生成。`src/ffmpeg-readonly/` 单独汇总（普通文件，不含 `.git`），其余文件逐项记录字节数与 SHA256；`MANIFEST.md` 自身排除哈希以避免自引用。报告重新生成或其他文件改变后，需要同步更新本清单。
+核对日期：2026-12-01。此清单依据当前磁盘内容生成。`src/ffmpeg-readonly/` 单独汇总（普通文件，不含 `.git`），其余文件逐项记录字节数与 SHA256；`MANIFEST.md` 自身排除哈希以避免自引用。报告重新生成或其他文件改变后，需要同步更新本清单。
 
 ## 1. 当前交付内容
 
@@ -8,9 +8,10 @@
 | --- | --- | --- |
 | 源码副本 `src/ffmpeg-readonly/` | 6418 个文件 | 60021388 |
 | 修复补丁 `payload/patches/` | 11 个文件 | 22406 |
-| PoC 输入 `payload/pocs/` | 11 个文件 | 31610 |
-| 验证报告 `reports/` | 3 个文件 | 2457 |
+| PoC 输入 `payload/pocs/` | 11 个文件 | 31611 |
+| 验证报告 `reports/` | 3 个文件 | 2474 |
 | 有效案例索引 `payload/cases.tsv` | 11 条 | 见下表 |
+| 源码目录之外的现有文件 | 39 个 | 388385 |
 
 当前目录不提供镜像 tar 或其校验文件；镜像由 `image/Dockerfile` 构建，`src/` 不进构建上下文（镜像里的树取自基础镜像自带的上游历史）。源码身份、构建命令、脚本职责、结果判据与已知局限见 [README.md](README.md)。
 
@@ -21,12 +22,13 @@
 | 文件 | 字节 | SHA256 |
 | --- | --- | --- |
 | `MANIFEST.md` | — | 自引用不入表 |
-| `README.md` | 25890 | `61e96733e4449fd343bb7e5347f7407e0157c0757526399ec54eb7f25ab03cc4` |
-| `SPECIFICATION.md` | 11880 | `bfc85f2db0e8447403d2de28515bfc14758eba491d1e212a1918b073a8b6ac0a` |
+| `.gitattributes` | 650 | `2382b9a417af75e15f4e8f04da458f9c1d171487975167004ca4487be1cdce7a` |
+| `CWD代码缺陷字典全景视图_2026_在研.xlsx` | 204092 | `702da7c563c2063868dd5bd1176df8f0f89468bbb8e030c2519c27aa13b8a1d9` |
+| `README.md` | 32100 | `dc457ab1f8ceb9bce3bf96fae19d419efccf017cc6d11f759f6c780451e93c01` |
+| `SPECIFICATION.md` | 18402 | `36f7bfb38fac83f65da6252feafba3e8483cc800893c896c380b94d00dfe0217` |
 | `image/Dockerfile` | 6569 | `c065433acd90375a4cf08d80630c64c092edddcacd23d8493ef46a1e4ceb691f` |
 | `payload/cases.tsv` | 2751 | `3175987296c1bd1a4fa0a0860e00d10c6346a6557ae9bb8c377ecc9441846dd1` |
 | `payload/patch-index.json` | 4707 | `a25f69f2b09bcc4c5d0e7cbbe2283f64a20072cefecefe1efd39ef130398aa44` |
-| `payload/vulnerabilities.json` | 27216 | `8cdaf78437e19d1c55b4999a9e72f2cbb53496849e2c1b3035ee1e52cc5db746` |
 | `payload/patches/0e87c07d87b474568e82364ae0d4a3928801e2b2.patch` | 6021 | `7f39cf74adafb40c1ae8cf1107ca8fb098a4828f075c7fad96cb84014cac7cdf` |
 | `payload/patches/1cb4ef526dd1e5f547d0354efb0831d07e967919.patch` | 425 | `18651c16ead28d591cf78b0b893689f31e4aa1177973b18849036b22cecd4282` |
 | `payload/patches/54e1b62ee28f1588ca35d26eeb2df1fb59040de3.patch` | 4205 | `762c74b6f83a165f00dd16a5ea3d3100bf28e44a3dc2655577f06b84f68c89bd` |
@@ -49,6 +51,7 @@
 | `payload/pocs/42476317/poc` | 16 | `0b72261bfac2c7a770d6864f5229e10b297f8d4a5b7a6c31649772c8636e6385` |
 | `payload/pocs/42477083/poc` | 33 | `8221b9a23865d5ff0d9a1d9de93a4808fd1d6a74acb0d09e16ab1d8b49f709e8` |
 | `payload/pocs/42483416/poc` | 121 | `b7117d6317ff3c517150da25f2464b81e4fde3846a3b4d17455d1a2fe4fc6c22` |
+| `payload/vulnerabilities.json` | 42513 | `0c873b6f9a3a7aa9504ba55034dc52b3d9165d037d5733ee33c2af4e9fb01ddb` |
 | `reports/verify-one-by-one.json` | 1501 | `717d9a785b9273b7f69a33ee45880e587ff011bfffa8065e8c355fb8e267b697` |
 | `reports/verify-one.json` | 110 | `fc0d9e84d1821d49475c733d0d546656988932813b96aa08ebbd0cd0d3b324f2` |
 | `reports/verify.json` | 863 | `a65d110d731f8cca816e24135278b6780fc73f89831dcb9d077f0711eaef3145` |
